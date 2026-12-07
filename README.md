@@ -103,7 +103,7 @@ scripts/validate-manifest.mjs offline FULL validation, no login needed
 ```bash
 node -v                     # 22.23.4+, or 24.x — Forge CLI 16 requires it
 npm install -g @forge/cli@latest
-cd work/codegeist-2026
+cd shiftbaton
 rm -rf node_modules   # if a previous install was interrupted
 npm install           # ~440 MB of @forge/react transitively; allow a few minutes
 forge login                 # needs an Atlassian account; creates a free dev site if needed
