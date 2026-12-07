@@ -1,0 +1,30 @@
+{
+  "name": "shift-baton",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ShiftBaton — shift handoff briefs built from Jira, Confluence and the Teamwork Graph",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "npm run check:manifest && npm run check:syntax && npm test",
+    "check:manifest": "node scripts/validate-manifest.mjs",
+    "check:syntax": "node scripts/check-syntax.mjs",
+    "lint:manifest": "forge lint"
+  },
+  "dependencies": {
+    "@forge/api": "^8.5.1",
+    "@forge/bridge": "^7.4.0",
+    "@forge/react": "^12.6.0",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.2.0"
+  },
+  "devDependencies": {
+    "@forge/manifest": "13.9.1",
+    "esbuild": "^0.28.2",
+    "tslib": "^2.8.1",
+    "yaml": "^2.6.1"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  }
+}
