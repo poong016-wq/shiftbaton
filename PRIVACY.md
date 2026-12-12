@@ -6,7 +6,7 @@ ShiftBaton is a Forge app that runs on Atlassian's infrastructure. It is a hacka
 
 ## What the app reads
 
-To rank open work and write a handoff brief, the app reads Jira work items, Confluence spaces and pages, and Teamwork Graph objects on the site where it is installed, within the permissions shown at installation.
+To rank open work and write a handoff brief, the app reads Jira work items, looks up the Confluence space for the handoff log, and reads Teamwork Graph objects on the site where it is installed, within the permissions shown at installation.
 
 ## What the app writes
 
@@ -14,7 +14,7 @@ It writes to Jira work items and creates Confluence pages on the same site, when
 
 ## What the app stores
 
-App settings are kept in Forge storage for your site. These can include on-call contacts (line, name, phone) if someone on your site enters them.
+App settings are kept in Forge storage for your site. The settings structure includes a list of on-call contacts (line, name, phone), which is empty by default; this version has no screen for entering it.
 
 ## What leaves Atlassian
 
