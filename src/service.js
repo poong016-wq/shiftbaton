@@ -12,6 +12,7 @@ import { buildHandoffReport, renderMarkdown, renderStorage, collectRecurring } f
 import { resolveShift, shiftAt, nextShift, DEFAULT_SHIFTS } from './domain/shift.js';
 import * as twg from './twg/client.js';
 import { spaceIdForKey, createPage } from './confluence/client.js';
+import { createWithUniqueTitle } from './domain/unique-title.js';
 
 const FIELDS = ['summary', 'status', 'assignee', 'labels', 'priority', 'created', 'updated', 'comment'];
 
@@ -184,7 +185,10 @@ export async function fileBrief({ projectKey, line, shiftId } = {}) {
   const settings = await getSettings();
   const { report, storage } = await buildBrief({ projectKey, line, shiftId, generatedBy: 'ShiftBaton' });
   const spaceId = await spaceIdForKey(settings.confluenceSpaceKey);
-  const page = await createPage({ spaceId, title: report.title, storageValue: storage });
+  const page = await createWithUniqueTitle(
+    (title) => createPage({ spaceId, title, storageValue: storage }),
+    report.title,
+  );
   return { report, page };
 }
 

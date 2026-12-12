@@ -9,7 +9,7 @@ A Forge app for plants that run three shifts a day. It answers one question at 0
 *what is the outgoing shift handing over, and in what order should the incoming shift pick it up?*
 
 > Status 2026-12-12: deployed and running on a test site (board, issue panel, Teamwork Graph list,
-> Confluence handoff page). 24 automated checks pass.
+> Confluence handoff page). 27 automated checks pass.
 >
 > A personal project by an independent developer; not affiliated with, funded by, or built for any employer.
 > All demo data is synthetic.
@@ -113,6 +113,7 @@ forge login                 # needs an Atlassian account; creates a free dev sit
 forge register              # writes app.id into manifest.yml  (see note below)
 forge deploy
 forge install               # choose Jira, then your-site.atlassian.net
+forge install               # run again and choose Confluence, same site (File to Confluence needs it)
 ```
 
 `forge register` replaces the placeholder `app.id` in `manifest.yml`. If the app was already registered,
@@ -122,12 +123,12 @@ Local checks that need no login:
 
 ```bash
 npm install                         # needed once: yaml + esbuild for the checks below
-node --test                         # 24 tests: domain rules + manifest-to-code wiring
+node --test                         # 27 tests: domain rules + manifest-to-code wiring
 node scripts/check-syntax.mjs        # parses every src/**/*.js(x) with esbuild, jsx included
 node scripts/validate-manifest.mjs   # Forge FULL manifest validation
 ```
 
-Status 2026-12-12: `manifest.yml is valid`, `syntax ok — 13 source file(s)`, `24 tests, 24 pass`. Without
+Status 2026-12-12: `manifest.yml is valid`, `syntax ok — 14 source file(s)`, `27 tests, 27 pass`. Without
 `npm install` the domain tests still run and the wiring checks are skipped, because they import `yaml`. `forge lint`
 performs the same manifest validation but refuses to run without an Atlassian login.
 
