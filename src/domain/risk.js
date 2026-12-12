@@ -167,10 +167,13 @@ export function computeRisk(item, { now = new Date(), repeatCount = 0 } = {}) {
 
 /** Human sentence for "why is this still open" - used on the board and in the brief. */
 export function carryOverReason(item) {
-  if (!item.assignee) return 'Unassigned - nobody owns the next action.';
+  // The last comment is the handoff ("part arrives 09:00, do not restart"), so it
+  // is never hidden - an unassigned item gets the warning in front of it.
   if (item.lastComment) {
-    return `${item.lastComment.author}: "${item.lastComment.body}"`;
+    const said = `${item.lastComment.author}: "${item.lastComment.body}"`;
+    return item.assignee ? said : `Unassigned - ${said}`;
   }
+  if (!item.assignee) return 'Unassigned - nobody owns the next action.';
   if (item.idleHours >= 8) return `No comment for ${Math.round(item.idleHours)}h - last state "${item.status}".`;
   return `In progress with ${item.assignee.displayName}.`;
 }

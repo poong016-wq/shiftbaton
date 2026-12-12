@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 
 import { shiftAt, nextShift, shiftWindow, resolveShift, DEFAULT_SHIFTS } from '../src/domain/shift.js';
 import { parseTags, normalizeIssue, computeRisk, carryOverReason, recurrenceKey } from '../src/domain/risk.js';
-import { buildHandoffReport, renderMarkdown, renderStorage, collectRecurring } from '../src/domain/brief.js';
+import { buildHandoffReport, renderMarkdown, renderStorage, collectRecurring, recurringText } from '../src/domain/brief.js';
 
 const hour = (h) => new Date(Date.UTC(2026, 11, 6, h - 9, 0, 0)); // Seoul h:00 as UTC
 
@@ -117,8 +117,12 @@ test('normalizeIssue exposes age, idle time and the last comment sentence', () =
 });
 
 test('carryOverReason names the blocker instead of saying "in progress"', () => {
-  assert.match(carryOverReason(issue({ assignee: null, comment: { comments: [] } })), /Unassigned/);
+  assert.match(carryOverReason(issue({ assignee: null, comment: { comments: [] } })), /Unassigned - nobody owns/);
   assert.match(carryOverReason(issue()), /Park/);
+  // Unassigned + a comment: both the warning and the handoff text survive.
+  const both = carryOverReason(issue({ assignee: null }));
+  assert.match(both, /Unassigned/);
+  assert.match(both, /Park/);
 });
 
 test('recurrenceKey groups by machine+fault', () => {
@@ -176,4 +180,30 @@ test('an empty line produces an honest brief, not an empty page', () => {
   });
   assert.equal(report.counts.total, 0);
   assert.match(renderMarkdown(report), /Nothing to hand over/);
+});
+
+test('collectRecurring counts closed and open apart and names the latest fix', () => {
+  const tags = { machine: 'extruder-3', fault: '502' };
+  const rows = [
+    { issue: { key: 'OPS-14', tags, statusCategory: 'indeterminate' } },
+    { issue: { key: 'OPS-4', tags, statusCategory: 'indeterminate' } },
+    // closed items come newest-first, as the repeat JQL orders them
+    { issue: { key: 'OPS-3', tags, statusCategory: 'done' } },
+    { issue: { key: 'OPS-2', tags, statusCategory: 'done' } },
+    { issue: { key: 'OPS-1', tags, statusCategory: 'done' } },
+  ];
+  const [r] = collectRecurring(rows);
+  assert.equal(r.closed, 3);
+  assert.equal(r.open, 2);
+  assert.equal(r.lastKey, 'OPS-3');
+  assert.equal(recurringText(r), 'closed 3x in 7 days, 2 still open, last fixed OPS-3');
+});
+
+test('recurringText never says "closed 0x" for a group of open items only', () => {
+  const tags = { machine: 'packer-3', fault: '7' };
+  const [r] = collectRecurring([
+    { issue: { key: 'OPS-20', tags, statusCategory: 'indeterminate' } },
+    { issue: { key: 'OPS-21', tags, statusCategory: 'new' } },
+  ]);
+  assert.equal(recurringText(r), '2 open at once, none fixed this week');
 });

@@ -1,15 +1,18 @@
 # ShiftBaton — nothing dropped at shift change
 
-**Independent open-source project (not affiliated with any employer, built with synthetic sample data only).**
-
 **Codegeist 2026 · Category: Apps for Specialized Industries (manufacturing)**
-**Bonus entries: Best Agents (`rovo:agent` + `rovo:skill`) · Best app with Atlassian MCP (`rovo:mcp`) · Best apps with Teamwork Graph integration**
+**Bonus entry: Best apps with Teamwork Graph integration**
+(The app also ships `rovo:agent`, `rovo:skill` and `rovo:mcp` modules; they are validated but not shown in the
+demo video, because Rovo is not enabled on the demo site.)
 
 A Forge app for plants that run three shifts a day. It answers one question at 05:55 and 13:55 and 21:55:
 *what is the outgoing shift handing over, and in what order should the incoming shift pick it up?*
 
-> Status: scaffold + validated manifest + tested domain core (2026-12-06). See `SUBMISSION-CHECKLIST.md`
-> for what is done and what is left before 2026-12-22 12:00 PST.
+> Status 2026-12-12: deployed and running on a test site (board, issue panel, Teamwork Graph list,
+> Confluence handoff page). 24 automated checks pass.
+>
+> A personal project by an independent developer; not affiliated with, funded by, or built for any employer.
+> All demo data is synthetic.
 
 ---
 
@@ -119,39 +122,26 @@ Local checks that need no login:
 
 ```bash
 npm install                         # needed once: yaml + esbuild for the checks below
-node --test                         # 22 tests: domain rules + manifest-to-code wiring
+node --test                         # 24 tests: domain rules + manifest-to-code wiring
 node scripts/check-syntax.mjs        # parses every src/**/*.js(x) with esbuild, jsx included
 node scripts/validate-manifest.mjs   # Forge FULL manifest validation
 ```
 
-Status 2026-12-06: `manifest.yml is valid`, `syntax ok — 13 source file(s)`, `22 tests, 22 pass`. Without
-`npm install` the suite still runs (14 pass, 8 skipped) because the wiring checks import `yaml`. `forge lint`
+Status 2026-12-12: `manifest.yml is valid`, `syntax ok — 13 source file(s)`, `24 tests, 24 pass`. Without
+`npm install` the domain tests still run and the wiring checks are skipped, because they import `yaml`. `forge lint`
 performs the same manifest validation but refuses to run without an Atlassian login.
 
-## Demo script (5 minutes, no face, no voice)
+## Demo video
 
-1. **0:00–0:20** Board with four open items on Line 3. "This is the 21:55 handover. Four items, and one of
-   them is a safety item with no owner."
-2. **0:20–1:10** Open `OPS-142`. Continuity panel: this exact machine+fault pair has closed three times in
-   seven days, median 6h, and the last note says "heater band replaced". "The incoming shift should not
-   start from zero — and now they don't."
-3. **1:10–2:10** Press **Build handoff brief**. Read the P1 block out loud. Point at the reason strings.
-4. **2:10–3:10** In Rovo: *"Write the handoff brief for Line 3, day to night."* The agent calls
-   `get-shift-brief` and returns the same ranking. Then: *"Mark OPS-118 as carry-over, next action is to
-   confirm the permit extension."* Show the label and comment appear on the issue.
-5. **3:10–4:00** Press **File to Confluence**; show the shift-log page. Then show the same tools in a
-   third-party MCP client (optional, if the preview is enabled on the site).
-6. **4:00–5:00** Close on the numbers: what a repeated diagnosis costs per shift, and what the recap looks
-   like across a week.
-
-Narration is recorded separately (TTS or text overlay). No camera, no personal voice.
+The narration, scene by scene, is in [`demo/narration.md`](demo/narration.md). The synthetic
+seed data is described in [`demo/seed-data.md`](demo/seed-data.md).
 
 ## Honest limitations
 
 - The Teamwork Graph is a Forge **Preview** surface. Scopes are per object type and a missing scope returns
   an empty result rather than an error, so the board shows a "graph unavailable / empty" state instead of
   pretending the queue is empty (`src/twg/client.js`).
-- `workItemAri()` is the one unverified format in this scaffold; verify it in the GraphiQL playground on
-  day 1 (see README "Day-1 spikes" in `ARCHITECTURE.md`).
+- The Rovo agent, skill and MCP tools are declared and pass Forge's manifest validation, but they have not
+  been exercised end to end, because Rovo is not enabled on the demo site.
 - Shift definitions are fixed to 3×8 in this build; 2×12 and 4×6 are a settings field, not a rewrite.
 - English UI only for the hackathon. Korean and Vietnamese labels are a post-submission task.

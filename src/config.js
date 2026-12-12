@@ -4,7 +4,7 @@
  * Defaults are chosen so that the app renders something useful the first time a
  * judge opens it on an empty dev site (project OPS, Line 3 tag, Seoul offset).
  */
-import { storage } from '@forge/api';
+import { kvs as storage } from '@forge/kvs';
 
 const KEY = 'shiftbaton.settings';
 

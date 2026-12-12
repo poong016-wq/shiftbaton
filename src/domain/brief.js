@@ -96,7 +96,7 @@ export function renderMarkdown(report) {
   if (report.recurring.length) {
     out.push('## Recurring this week', '');
     for (const r of report.recurring) {
-      out.push(`- ${r.machine ?? 'unknown machine'} / fault ${r.fault ?? '?'} — ${r.count}x in 7 days${r.lastKey ? `, last ${r.lastKey}` : ''}`);
+      out.push(`- ${r.machine ?? 'unknown machine'} / fault ${r.fault ?? '?'} — ${recurringText(r)}`);
     }
     out.push('');
   }
@@ -134,7 +134,7 @@ export function renderStorage(report) {
   if (report.recurring.length) {
     parts.push('<h2>Recurring this week</h2>', '<ul>');
     for (const r of report.recurring) {
-      parts.push(`<li>${esc(r.machine ?? 'unknown machine')} / fault ${esc(r.fault ?? '?')} — ${r.count}x in 7 days${r.lastKey ? `, last ${esc(r.lastKey)}` : ''}</li>`);
+      parts.push(`<li>${esc(r.machine ?? 'unknown machine')} / fault ${esc(r.fault ?? '?')} — ${esc(recurringText(r))}</li>`);
     }
     parts.push('</ul>');
   }
@@ -144,16 +144,34 @@ export function renderStorage(report) {
 }
 
 /** Count repeats per machine+fault for the recurring section. */
+// Closed items arrive newest-first (ORDER BY resolutiondate DESC), so the first
+// closed item seen per key is the latest fix. Open and closed are counted apart:
+// "closed 3x this week, 2 still open" is the signal; a sum of both is not.
 export function collectRecurring(ranked) {
   const byKey = new Map();
   for (const { issue } of ranked) {
     const key = recurrenceKey(issue);
-    const existing = byKey.get(key) ?? { machine: issue.tags?.machine ?? null, fault: issue.tags?.fault ?? null, count: 0, lastKey: null };
+    const existing = byKey.get(key) ?? { machine: issue.tags?.machine ?? null, fault: issue.tags?.fault ?? null, count: 0, closed: 0, open: 0, lastKey: null };
     existing.count += 1;
-    existing.lastKey = issue.key;
+    if (issue.statusCategory === 'done') {
+      existing.closed += 1;
+      existing.lastKey ??= issue.key;
+    } else {
+      existing.open += 1;
+    }
     byKey.set(key, existing);
   }
   return [...byKey.values()].filter((r) => r.count > 1);
+}
+
+/** One line of the recurring section, shared by the Markdown and storage renderers. */
+export function recurringText(r) {
+  const closed = r.closed ?? r.count; // older callers only carry `count`
+  const parts = [];
+  if (closed > 0) parts.push(`closed ${closed}x in 7 days`);
+  if (r.open) parts.push(closed > 0 ? `${r.open} still open` : `${r.open} open at once, none fixed this week`);
+  if (r.lastKey) parts.push(`last fixed ${r.lastKey}`);
+  return parts.join(', ');
 }
 
 function formatHours(h) {

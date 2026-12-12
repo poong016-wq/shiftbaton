@@ -27,8 +27,26 @@ async function readJson(res, what) {
   return res.json();
 }
 
-/** JQL search, paging until `maxResults` is reached. */
-export async function searchJql(jql, { maxResults = 100, fields = FIELDS } = {}) {
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * JQL search with a short retry on an empty answer. On young sites the
+ * /search/jql index is eventually consistent and can answer "no issues" for a
+ * query that matches a second later (seen on our dev site, 2026-12-08). An empty
+ * result is cheap to re-ask, so we try up to eight times before believing it.
+ */
+export async function searchJql(jql, opts = {}) {
+  let issues = [];
+  for (let attempt = 0; attempt < 8; attempt++) {
+    issues = await searchJqlOnce(jql, opts);
+    if (issues.length > 0) return issues;
+    await sleep(250);
+  }
+  return issues;
+}
+
+/** One JQL search pass, paging until `maxResults` is reached. */
+async function searchJqlOnce(jql, { maxResults = 100, fields = FIELDS } = {}) {
   const issues = [];
   let nextPageToken;
   do {

@@ -2,7 +2,14 @@
  * UI resolvers — the only bridge between the React frontend and the backend.
  * Each one maps 1:1 to `invoke('...')` calls in src/frontend/*.
  */
-import Resolver from '@forge/resolver';
+import * as ResolverModule from '@forge/resolver';
+
+// package.json has "type": "module", so the bundler hands us the CJS namespace
+// object; unwrap to the actual Resolver class.
+const Resolver =
+  [ResolverModule.default?.default, ResolverModule.default, ResolverModule].find(
+    (c) => typeof c === 'function',
+  );
 import { loadBoard, buildBrief, similarFaults, markCarryover } from './service.js';
 import { fileBrief } from './service.js';
 import { getSettings, saveSettings } from './config.js';

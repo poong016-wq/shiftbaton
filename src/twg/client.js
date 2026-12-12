@@ -18,7 +18,10 @@
  * "graph unavailable" state instead of an empty list when the site admin has
  * not granted the graph scopes yet.
  */
-import api from '@forge/api';
+import * as forgeApi from '@forge/api';
+
+// ESM/CJS interop: take whichever object actually carries asUser().
+const api = typeof forgeApi.default?.asUser === 'function' ? forgeApi.default : forgeApi;
 
 export function userAri(accountId) {
   if (!accountId) throw new Error('accountId is required to build a user ARI');
@@ -36,7 +39,7 @@ export function workItemAri(cloudId, issueId) {
 }
 
 const MY_QUEUE_QUERY = `
-  query shiftBatonMyQueue($userId: ID!, $first: Int) {
+  query shiftbaton_myOpenQueue($userId: ID!, $first: Int) {
     atlassianUserAssignedJiraWorkItems(userId: $userId, first: $first) {
       edges {
         node {
@@ -56,7 +59,7 @@ const MY_QUEUE_QUERY = `
 `;
 
 const COMMENTS_QUERY = `
-  query shiftBatonComments($id: ID!, $since: String!) {
+  query shiftbaton_recentComments($id: ID!, $since: String!) {
     jiraWorkItemComments(id: $id, since: $since, first: 25) {
       edges {
         node {
@@ -73,8 +76,16 @@ const COMMENTS_QUERY = `
 
 async function run(query, variables) {
   try {
-    const result = await api.asUser().requestTeamworkGraph(query, variables);
+    // requestTeamworkGraph resolves to an APIResponse (like requestJira), not to
+    // the GraphQL body - reading `.data` off it silently gave "no items".
+    const res = await api.asUser().requestTeamworkGraph(query, variables);
+    // A non-JSON error body must not hide the HTTP status behind a parse error.
+    const result = typeof res?.json === 'function' ? await res.json().catch(() => null) : res;
+    if (res?.ok === false && !result?.errors?.length) {
+      return { ok: false, error: `Teamwork Graph HTTP ${res.status}`, data: null };
+    }
     if (result?.errors?.length) {
+      console.warn('teamwork graph errors', JSON.stringify(result.errors).slice(0, 800));
       return { ok: false, error: result.errors.map((e) => e.message).join('; '), data: null };
     }
     return { ok: true, data: result?.data ?? null };
@@ -91,7 +102,9 @@ export async function myOpenQueue(accountId, first = 25) {
   const items = edges
     .map((e) => e.node)
     .filter((n) => n && n.status?.statusCategory?.key !== 'done');
-  return { ok: true, data: items };
+  // `returned` is the raw edge count: done items are filtered out above, so an
+  // empty `data` alone cannot tell "all assigned work is closed" from "no scopes".
+  return { ok: true, data: items, returned: edges.length };
 }
 
 /** Discussion attached to one work item (context for "why did this stall"). */
@@ -108,8 +121,15 @@ export async function recentComments(workItemAriValue, since = 'P7D') {
  * "no items" from "no permission".
  */
 export async function probe(accountId) {
-  const res = await myOpenQueue(accountId, 1);
+  const res = await myOpenQueue(accountId, 25);
   if (!res.ok) return { ok: false, error: res.error };
-  const items = res.data ?? [];
-  return { ok: true, empty: items.length === 0 };
+  const items = (res.data ?? []).map((n) => ({
+    key: n.key,
+    summary: n.summary,
+    url: n.webUrl,
+    status: n.status?.name ?? null,
+  }));
+  // Only a response with no edges at all means "maybe no scopes"; a queue whose
+  // items are all done is a real, healthy answer.
+  return { ok: true, empty: (res.returned ?? 0) === 0, items };
 }

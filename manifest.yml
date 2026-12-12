@@ -5,23 +5,11 @@
 #
 # `app.id` is written by `forge register` (or by `forge create`). Do not hand-edit it.
 app:
-  id: "ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000"
+  id: ari:cloud:ecosystem::app/28fb308f-fdd7-415f-b8c3-c09067cdd6c3
   runtime:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
-  # NOTE (2026-12-06): `app.rovo` (tag/description/keywords) is announced for Forge CLI but is
-  # not yet accepted by @forge/manifest 13.9.1, which ships with @forge/cli 16.0.0 — adding it
-  # fails validation today. Atlassian enforces it from 2027-01-05; add the block below as soon as
-  # `forge lint` accepts it (re-check with a CLI update before the Marketplace listing step).
-  # rovo:
-  #   tag: baton
-  #   description: Shift handoff briefs from Jira, Confluence and the Teamwork Graph.
-  #   keywords:
-  #     - shift-handoff
-  #     - manufacturing
-  #     - carryover
-
 modules:
   # 1) The board a shift leader opens at every handover.
   jira:globalPage:
@@ -31,6 +19,7 @@ modules:
         function: resolver
       render: native
       title: ShiftBaton — Shift Board
+      icon: resource:assets;icon.svg
 
   # 2) Continuity panel on an anomaly / quality / safety issue.
   jira:issuePanel:
@@ -40,13 +29,14 @@ modules:
         function: resolver
       render: native
       title: Continuity
-      icon: https://developer.atlassian.com/platform/forge/images/issue-panel-icon.svg # TODO replace with our own asset before submission
+      icon: resource:assets;icon.svg
 
   # 3) Rovo agent: "write the night-shift handoff for Line 3"
   rovo:agent:
     - key: shift-handoff-writer
       name: Shift Handoff Writer
-      description: Turns open Jira work, prior occurrences and Confluence standard work into a shift handoff brief.
+      description: Turns open Jira work, prior occurrences and Confluence standard
+        work into a shift handoff brief.
       prompt: resource:assets;prompts/handoff-agent.md
       conversationStarters:
         - Write the handoff brief for Line 3, day shift to night shift
@@ -60,7 +50,8 @@ modules:
         - draft-handoff-page
       skills:
         - shift-brief-skill
-      followUpPrompt: Offer to draft the brief to Confluence, or to mark one more item as carry-over.
+      followUpPrompt: Offer to draft the brief to Confluence, or to mark one more item
+        as carry-over.
 
   # 4) Reusable skill so other agents can invoke the same playbook.
   rovo:skill:
@@ -87,32 +78,37 @@ modules:
       function: fn-get-shift-brief
       actionVerb: GET
       description: >
-        Builds the handoff brief for one line and one shift: open work items ranked by risk,
-        the reason each one ranks there, and the recurring-fault summary.
+        Builds the handoff brief for one line and one shift: open work items
+        ranked by risk, the reason each one ranks there, and the recurring-fault
+        summary.
       inputs:
         projectKey:
           title: Jira project key
           type: string
           required: true
-          description: The Jira project that holds the plant's anomaly and work-order issues (e.g. OPS).
+          description: The Jira project that holds the plant's anomaly and work-order
+            issues (e.g. OPS).
         line:
           title: Production line
           type: string
           required: true
-          description: The production line tag used in issue labels, without the "line-" prefix (e.g. line-3 or 3).
+          description: The production line tag used in issue labels, without the "line-"
+            prefix (e.g. line-3 or 3).
         shift:
           title: Shift
           type: string
           required: false
-          description: Shift to write the handoff for - A, B or C. Defaults to the next shift.
+          description: Shift to write the handoff for - A, B or C. Defaults to the next
+            shift.
 
     - key: find-similar-faults
       name: Find similar past faults
       function: fn-find-similar-faults
       actionVerb: GET
       description: >
-        Finds earlier work items with the same machine and fault labels, how long they took to
-        resolve and what resolved them. Use before answering "has this happened before".
+        Finds earlier work items with the same machine and fault labels, how
+        long they took to resolve and what resolved them. Use before answering
+        "has this happened before".
       inputs:
         issueKey:
           title: Jira issue key
@@ -125,9 +121,10 @@ modules:
       function: fn-mark-carryover
       actionVerb: UPDATE
       description: >
-        Marks one work item as carry-over to the next shift: adds the carryover label, posts a
-        handoff comment with the next action, and returns the resulting state. Use only when the
-        user asks to hand a specific issue over.
+        Marks one work item as carry-over to the next shift: adds the carryover
+        label, posts a handoff comment with the next action, and returns the
+        resulting state. Use only when the user asks to hand a specific issue
+        over.
       inputs:
         issueKey:
           title: Jira issue key
@@ -145,8 +142,9 @@ modules:
       function: fn-draft-handoff-page
       actionVerb: CREATE
       description: >
-        Files the handoff brief as a Confluence page in the plant's shift-log space and returns the
-        page link. Use after the user has seen the brief and asked for it to be filed.
+        Files the handoff brief as a Confluence page in the plant's shift-log
+        space and returns the page link. Use after the user has seen the brief
+        and asked for it to be filed.
       inputs:
         projectKey:
           title: Jira project key

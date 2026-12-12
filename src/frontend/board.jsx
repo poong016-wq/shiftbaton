@@ -12,6 +12,7 @@ import ForgeReconciler, {
   SectionMessage,
   Spinner,
   DynamicTable,
+  Link,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
@@ -172,6 +173,17 @@ const App = () => {
             rowsPerPage={10}
             isFixedSize
           />
+        )}
+
+        {board?.graph?.ok && !!board.graph.items?.length && (
+          <Stack space="space.050">
+            <Heading as="h4">Also on your plate (Teamwork Graph, all projects)</Heading>
+            {board.graph.items.slice(0, 5).map((it) => (
+              <Text key={it.key}>
+                <Link href={it.url}>{it.key}</Link> {it.summary}{it.status ? ` - ${it.status}` : ''}
+              </Text>
+            ))}
+          </Stack>
         )}
 
         <Inline space="space.100">
