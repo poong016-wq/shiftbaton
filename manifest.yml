@@ -6,6 +6,15 @@
 # `app.id` is written by `forge register` (or by `forge create`). Do not hand-edit it.
 app:
   id: ari:cloud:ecosystem::app/28fb308f-fdd7-415f-b8c3-c09067cdd6c3
+  # Jira is where the board and the issue panel live; Confluence is optional
+  # because "File to Confluence" needs the app installed on Confluence too.
+  # Without this block requestConfluence() answers 403 "The app is not
+  # installed on this instance". Install Jira first, then Confluence.
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
   runtime:
     name: nodejs24.x
     memoryMB: 256
